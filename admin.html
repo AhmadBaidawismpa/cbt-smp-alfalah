@@ -1,0 +1,1126 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Portal Admin CBT — SMP AL FALAH</title>
+  
+  <!-- Bootstrap 5 & Font Awesome -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet" />
+  
+  <!-- SweetAlert2 & KaTeX -->
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.10/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.10/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.10/dist/contrib/auto-render.min.js"></script>
+
+  <!-- PDF.js & Mammoth.js untuk Ekstraksi PDF/DOCX -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+
+  <!-- Supabase JS Client -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <!-- Font Arab Tradisional -->
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --primary: #0f766e;
+      --primary-dark: #115e59;
+      --accent: #2563eb;
+      --bg-soft: #f1f5f9;
+    }
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: var(--bg-soft);
+      color: #1e293b;
+    }
+    .arab, [dir="rtl"] {
+      font-family: 'Amiri', serif;
+      font-size: 1.35rem;
+      line-height: 2.1;
+    }
+    .sidebar {
+      min-height: 100vh;
+      background: linear-gradient(180deg, #0f172a 0%, #1e293b 100%);
+      color: #f8fafc;
+    }
+    .sidebar .nav-link {
+      color: #cbd5e1;
+      border-radius: 0.5rem;
+      margin-bottom: 0.35rem;
+      padding: 0.65rem 1rem;
+      font-weight: 500;
+      transition: all 0.2s;
+    }
+    .sidebar .nav-link:hover,
+    .sidebar .nav-link.active {
+      background-color: var(--primary);
+      color: #ffffff;
+    }
+    .dropzone-area {
+      border: 2px dashed #10b981;
+      border-radius: 0.75rem;
+      background-color: #f0fdf4;
+      padding: 2rem 1.5rem;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s ease-in-out;
+    }
+    .dropzone-area:hover,
+    .dropzone-area.dragover {
+      background-color: #dcfce7;
+      border-color: #059669;
+    }
+    .preview-question img {
+      max-width: 100%;
+      max-height: 240px;
+      border-radius: 0.5rem;
+      margin-top: 0.5rem;
+      border: 1px solid #e2e8f0;
+    }
+    .card-header-clean {
+      background-color: #ffffff;
+      border-bottom: 1px solid #e2e8f0;
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container-fluid">
+  <div class="row">
+    <!-- SIDEBAR NAVIGASI -->
+    <aside class="col-md-3 col-lg-2 sidebar p-3 d-flex flex-column justify-content-between">
+      <div>
+        <div class="d-flex align-items-center gap-2 mb-4 pb-3 border-bottom border-secondary">
+          <div class="bg-success text-white rounded-3 p-2 fw-bold">AF</div>
+          <div>
+            <div class="fw-bold small">CBT ADMIN PORTAL</div>
+            <div class="text-secondary" style="font-size: 0.75rem;">SMP AL FALAH</div>
+          </div>
+        </div>
+
+        <ul class="nav flex-column" id="adminTabs">
+          <li class="nav-item">
+            <a class="nav-link active" href="#" data-target="tab-generator">
+              <i class="fa-solid fa-wand-magic-sparkles me-2"></i>Generator & Upload Soal
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="#" data-target="tab-bank-soal">
+              <i class="fa-solid fa-database me-2"></i>Bank Soal (<span id="totalBankBadge">0</span>)
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="#" data-target="tab-ujian">
+              <i class="fa-solid fa-calendar-check me-2"></i>Manajemen Ujian
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="#" data-target="tab-monitoring">
+              <i class="fa-solid fa-desktop me-2"></i>Monitoring & Nilai
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="#" data-target="tab-pengaturan">
+              <i class="fa-solid fa-gear me-2"></i>Pengaturan API & DB
+            </a>
+          </li>
+        </ul>
+      </div>
+
+      <div class="pt-3 border-top border-secondary small text-secondary">
+        <div id="dbStatusText"><i class="fa-solid fa-circle text-warning me-1"></i>Mode Lokal / Browser</div>
+      </div>
+    </aside>
+
+    <!-- KONTEN UTAMA -->
+    <main class="col-md-9 col-lg-10 p-4">
+      
+      <!-- ========================================================= -->
+      <!-- TAB 1: GENERATOR & UPLOAD DOKUMEN SOAL                    -->
+      <!-- ========================================================= -->
+      <section id="tab-generator" class="admin-section">
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+          <div>
+            <h4 class="fw-bold mb-0 text-dark">Generator & Impor Bank Soal</h4>
+            <small class="text-muted">Mendukung Direct CSV Parser (Instan tanpa AI) & Ekstraksi Dokumen AI (PDF/DOCX/TXT)</small>
+          </div>
+          <button type="button" class="btn btn-outline-success btn-sm" onclick="downloadTemplateCSV()">
+            <i class="fa-solid fa-file-csv me-1"></i>Download Template CSV
+          </button>
+        </div>
+
+        <!-- KONFIGURASI TARGET KELAS & MAPEL -->
+        <div class="card border-0 shadow-sm mb-4">
+          <div class="card-body">
+            <div class="row g-3">
+              <div class="col-md-3">
+                <label class="form-label fw-semibold small">Tingkat Kelas</label>
+                <select id="genKelas" class="form-select">
+                  <option value="7">Kelas 7</option>
+                  <option value="8">Kelas 8</option>
+                  <option value="9" selected>Kelas 9</option>
+                  <option value="SEMUA">Semua Kelas</option>
+                </select>
+              </div>
+              <div class="col-md-5">
+                <label class="form-label fw-semibold small">Mata Pelajaran</label>
+                <select id="genMapel" class="form-select">
+                  <option value="Matematika">Matematika</option>
+                  <option value="Informatika">Informatika</option>
+                  <option value="Baca Tulis Al-Qur'an">Baca Tulis Al-Qur'an</option>
+                  <option value="Bahasa Inggris">Bahasa Inggris</option>
+                  <option value="Bahasa Indonesia">Bahasa Indonesia</option>
+                  <option value="IPA">IPA</option>
+                  <option value="IPS">IPS</option>
+                  <option value="PAI">PAI</option>
+                  <option value="PPKn">PPKn</option>
+                </select>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label fw-semibold small">Topik / Bab (Opsional untuk AI)</label>
+                <input type="text" id="genTopik" class="form-control" placeholder="Contoh: Bangun Ruang Sisi Lengkung" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- PANEL UPLOAD DOKUMEN -->
+        <div class="card border-0 shadow-sm mb-4">
+          <div class="card-header card-header-clean py-3">
+            <i class="fa-solid fa-file-import text-primary me-2"></i>B. Upload Dokumen / File CSV Siap Upload
+          </div>
+          <div class="card-body">
+            <div class="row g-3 mb-3">
+              <div class="col-md-4">
+                <label class="form-label fw-semibold small">Jumlah Soal (Maksimal)</label>
+                <input type="number" id="genJumlah" class="form-control" value="40" min="1" max="150" />
+              </div>
+              <div class="col-md-4">
+                <label class="form-label fw-semibold small">Jenis Soal</label>
+                <select id="genJenis" class="form-select">
+                  <option value="Campuran" selected>Campuran</option>
+                  <option value="PG">Pilihan Ganda (PG)</option>
+                  <option value="PG_Komplek">PG Komplek</option>
+                  <option value="BS">Benar / Salah (BS)</option>
+                  <option value="Uraian Singkat">Uraian Singkat</option>
+                </select>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label fw-semibold small">Kesulitan</label>
+                <select id="genKesulitan" class="form-select">
+                  <option value="Campuran" selected>Campuran</option>
+                  <option value="Mudah">Mudah</option>
+                  <option value="Sedang">Sedang</option>
+                  <option value="Sukar">Sukar (HOTS)</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- AREA DRAG & DROP FILE -->
+            <div id="dropzoneBox" class="dropzone-area mb-3" onclick="document.getElementById('docFileInput').click()">
+              <input type="file" id="docFileInput" class="d-none" accept=".csv,.pdf,.docx,.txt,.md,.html" />
+              <i class="fa-solid fa-cloud-arrow-up fa-2x text-primary mb-2"></i>
+              <div class="fw-bold text-dark">Seret dan lepaskan dokumen di sini</div>
+              <div class="small text-muted">atau klik untuk memilih file · PDF, DOCX, TXT, MD, HTML, CSV · maksimal 15 MB</div>
+              <div id="selectedFileLabel" class="mt-2 fw-bold text-success d-none"></div>
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label fw-semibold small">Instruksi Tambahan (opsional)</label>
+              <textarea id="genInstruksi" class="form-control" rows="2">Salin seluruh butir soal, pilihan jawaban, kunci jawaban, tipe soal, dan bobot persis sesuai isi dokumen tanpa mengubah redaksi kalimatnya.</textarea>
+            </div>
+
+            <button type="button" class="btn btn-primary fw-semibold px-4" onclick="handleBacaDokumenDanBuatSoal()">
+              <i class="fa-solid fa-file-circle-check me-2"></i>Baca Dokumen & Buat Soal
+            </button>
+          </div>
+        </div>
+
+        <!-- PANEL PRATINJAU HASIL GENERATOR SOAL -->
+        <div id="previewPanel" class="card border-0 shadow-sm d-none">
+          <div class="card-body">
+            <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+              <div>
+                <h5 class="fw-bold text-success mb-1">Pratinjau Hasil Generator Soal</h5>
+                <div id="previewMetaInfo" class="small text-muted">Dokumen: -</div>
+              </div>
+              <span id="previewBadgeCount" class="badge bg-success fs-6 px-3 py-2">0 soal</span>
+            </div>
+
+            <div class="d-flex flex-wrap gap-2 mb-4">
+              <button type="button" class="btn btn-success fw-semibold" onclick="simpanHasilKeBankSoal()">
+                <i class="fa-solid fa-floppy-disk me-2"></i>Simpan ke Bank Soal
+              </button>
+              <button type="button" class="btn btn-outline-danger" onclick="batalPratinjauSoal()">
+                <i class="fa-solid fa-xmark me-2"></i>Batal / Buang Hasil
+              </button>
+            </div>
+
+            <!-- DAFTAR KARTU SOAL PRATINJAU -->
+            <div id="previewQuestionsList"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- TAB 2: BANK SOAL                                          -->
+      <!-- ========================================================= -->
+      <section id="tab-bank-soal" class="admin-section d-none">
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+          <h4 class="fw-bold mb-0">Bank Soal Tersimpan</h4>
+          <div class="d-flex gap-2">
+            <select id="filterBankKelas" class="form-select form-select-sm" onchange="renderBankSoalTable()">
+              <option value="">Semua Kelas</option>
+              <option value="7">Kelas 7</option>
+              <option value="8">Kelas 8</option>
+              <option value="9">Kelas 9</option>
+            </select>
+            <select id="filterBankMapel" class="form-select form-select-sm" onchange="renderBankSoalTable()">
+              <option value="">Semua Mapel</option>
+              <option value="Matematika">Matematika</option>
+              <option value="Informatika">Informatika</option>
+              <option value="Baca Tulis Al-Qur'an">Baca Tulis Al-Qur'an</option>
+              <option value="Bahasa Inggris">Bahasa Inggris</option>
+            </select>
+            <button type="button" class="btn btn-outline-danger btn-sm" onclick="hapusSemuaBankSoal()">
+              <i class="fa-solid fa-trash me-1"></i>Kosongkan
+            </button>
+          </div>
+        </div>
+
+        <div class="card border-0 shadow-sm">
+          <div class="card-body table-responsive">
+            <table class="table table-hover align-middle">
+              <thead class="table-light">
+                <tr>
+                  <th width="50">No</th>
+                  <th width="90">Kelas</th>
+                  <th width="160">Mapel</th>
+                  <th width="110">Tipe</th>
+                  <th>Pertanyaan</th>
+                  <th width="90">Kunci</th>
+                  <th width="70">Bobot</th>
+                  <th width="70">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="bankSoalTableBody">
+                <tr><td colspan="8" class="text-center text-muted py-4">Belum ada soal tersimpan.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- TAB 3: MANAJEMEN UJIAN                                    -->
+      <!-- ========================================================= -->
+      <section id="tab-ujian" class="admin-section d-none">
+        <h4 class="fw-bold mb-3">Manajemen Jadwal & Token Ujian</h4>
+        <div class="card border-0 shadow-sm mb-4">
+          <div class="card-body">
+            <div class="row g-3">
+              <div class="col-md-4">
+                <label class="form-label small fw-semibold">Nama Ujian</label>
+                <input type="text" id="ujianNama" class="form-control" placeholder="Sumatif Akhir Semester (SAS)" />
+              </div>
+              <div class="col-md-2">
+                <label class="form-label small fw-semibold">Kelas Target</label>
+                <select id="ujianKelas" class="form-select">
+                  <option value="7">Kelas 7</option>
+                  <option value="8">Kelas 8</option>
+                  <option value="9">Kelas 9</option>
+                </select>
+              </div>
+              <div class="col-md-3">
+                <label class="form-label small fw-semibold">Mata Pelajaran</label>
+                <input type="text" id="ujianMapel" class="form-control" value="Matematika" />
+              </div>
+              <div class="col-md-3">
+                <label class="form-label small fw-semibold">Token Ujian</label>
+                <div class="input-group">
+                  <input type="text" id="ujianToken" class="form-control fw-bold text-uppercase" value="ALFALAH26" />
+                  <button class="btn btn-outline-secondary" type="button" onclick="generateRandomToken()">Acak</button>
+                </div>
+              </div>
+              <div class="col-12">
+                <button type="button" class="btn btn-primary" onclick="buatJadwalUjian()">
+                  <i class="fa-solid fa-plus me-1"></i>Simpan & Aktifkan Ujian
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div id="daftarUjianContainer" class="row g-3"></div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- TAB 4: MONITORING & REKAP NILAI                           -->
+      <!-- ========================================================= -->
+      <section id="tab-monitoring" class="admin-section d-none">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h4 class="fw-bold mb-0">Monitoring Ujian & Rekap Nilai</h4>
+          <button type="button" class="btn btn-success btn-sm" onclick="muatDataMonitoring()">
+            <i class="fa-solid fa-rotate me-1"></i>Refresh Data
+          </button>
+        </div>
+        <div class="card border-0 shadow-sm">
+          <div class="card-body table-responsive">
+            <table class="table table-bordered align-middle">
+              <thead class="table-light">
+                <tr>
+                  <th>Waktu</th>
+                  <th>Nama Siswa</th>
+                  <th>Kelas</th>
+                  <th>Mapel</th>
+                  <th>Nilai</th>
+                  <th>Pelanggaran</th>
+                </tr>
+              </thead>
+              <tbody id="monitoringTableBody">
+                <tr><td colspan="6" class="text-center text-muted py-4">Hubungkan Supabase / Apps Script di menu Pengaturan untuk memuat data real-time.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- TAB 5: PENGATURAN API & DATABASE                          -->
+      <!-- ========================================================= -->
+      <section id="tab-pengaturan" class="admin-section d-none">
+        <h4 class="fw-bold mb-3">Pengaturan Koneksi Database & Gemini AI</h4>
+        <div class="card border-0 shadow-sm">
+          <div class="card-body">
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label fw-semibold small">Supabase Project URL</label>
+                <input type="text" id="cfgSupabaseUrl" class="form-control" placeholder="https://xxxxx.supabase.co" />
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-semibold small">Supabase Anon Public Key</label>
+                <input type="password" id="cfgSupabaseKey" class="form-control" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." />
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-semibold small">Google Apps Script Web App URL (Opsional)</label>
+                <input type="text" id="cfgGasUrl" class="form-control" placeholder="https://script.google.com/macros/s/.../exec" />
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-semibold small">Google Gemini API Key (Untuk PDF/DOCX AI)</label>
+                <input type="password" id="cfgGeminiKey" class="form-control" placeholder="AIzaSy..." />
+              </div>
+              <div class="col-12">
+                <button type="button" class="btn btn-primary" onclick="simpanPengaturanSistem()">
+                  <i class="fa-solid fa-save me-2"></i>Simpan Konfigurasi
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+</div>
+
+<script>
+  /**
+   * =========================================================================
+   * STATE GLOBAL PORTAL ADMIN
+   * =========================================================================
+   */
+  let selectedUploadFile = null;
+  let generatedPreviewQuestions = [];
+  let bankSoalList = JSON.parse(localStorage.getItem('cbt_bank_soal_alfalah') || '[]');
+  let jadwalUjianList = JSON.parse(localStorage.getItem('cbt_jadwal_ujian_alfalah') || '[]');
+  let supabaseClient = null;
+
+  // Inisialisasi PDF.js Worker
+  if (window.pdfjsLib) {
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    initNavigation();
+    initDragAndDrop();
+    loadSavedConfig();
+    updateBankSoalBadge();
+    renderBankSoalTable();
+    renderJadwalUjian();
+  });
+
+  /**
+   * =========================================================================
+   * NAVIGASI TAB SIDEBAR
+   * =========================================================================
+   */
+  function initNavigation() {
+    document.querySelectorAll('#adminTabs .nav-link').forEach(link => {
+      link.addEventListener('click', (e) => {
+        e.preventDefault();
+        document.querySelectorAll('#adminTabs .nav-link').forEach(l => l.classList.remove('active'));
+        link.classList.add('active');
+
+        const targetId = link.getAttribute('data-target');
+        document.querySelectorAll('.admin-section').forEach(sec => sec.classList.add('d-none'));
+        document.getElementById(targetId)?.classList.remove('d-none');
+      });
+    });
+  }
+
+  /**
+   * =========================================================================
+   * DRAG & DROP FILE UPLOAD
+   * =========================================================================
+   */
+  function initDragAndDrop() {
+    const dropzone = document.getElementById('dropzoneBox');
+    const fileInput = document.getElementById('docFileInput');
+
+    fileInput.addEventListener('change', (e) => {
+      if (e.target.files && e.target.files[0]) {
+        setUploadedFile(e.target.files[0]);
+      }
+    });
+
+    ['dragenter', 'dragover'].forEach(evt => {
+      dropzone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        dropzone.classList.add('dragover');
+      });
+    });
+
+    ['dragleave', 'drop'].forEach(evt => {
+      dropzone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        dropzone.classList.remove('dragover');
+      });
+    });
+
+    dropzone.addEventListener('drop', (e) => {
+      const files = e.dataTransfer?.files;
+      if (files && files[0]) {
+        setUploadedFile(files[0]);
+      }
+    });
+  }
+
+  function setUploadedFile(file) {
+    if (file.size > 15 * 1024 * 1024) {
+      Swal.fire('File Terlalu Besar', 'Maksimal ukuran file adalah 15 MB.', 'warning');
+      return;
+    }
+    selectedUploadFile = file;
+    const label = document.getElementById('selectedFileLabel');
+    label.textContent = `File: ${file.name}`;
+    label.classList.remove('d-none');
+  }
+
+  /**
+   * =========================================================================
+   * 1. DIRECT CSV PARSER (TANPA AI — INSTAN, AKURAT, DUKUNG , & ;)
+   * =========================================================================
+   */
+  function parseStructuredCSV(rawText) {
+    const text = String(rawText || '').replace(/^\uFEFF/, '');
+    if (!text.trim()) return [];
+
+    // Deteksi pemisah otomatis berdasarkan baris pertama
+    const firstBreak = text.indexOf('\n');
+    const headerLine = firstBreak >= 0 ? text.slice(0, firstBreak) : text;
+    const sep = (headerLine.match(/;/g) || []).length > (headerLine.match(/,/g) || []).length ? ';' : ',';
+
+    // Parsing karakter demi karakter (aman untuk tanda kutip, koma dalam teks, & gambar base64 panjang)
+    const matrix = [];
+    let row = [];
+    let field = '';
+    let inQuotes = false;
+
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      const next = text[i + 1];
+
+      if (inQuotes) {
+        if (ch === '"' && next === '"') {
+          field += '"';
+          i++;
+        } else if (ch === '"') {
+          inQuotes = false;
+        } else {
+          field += ch;
+        }
+      } else {
+        if (ch === '"') {
+          inQuotes = true;
+        } else if (ch === sep) {
+          row.push(field.trim());
+          field = '';
+        } else if (ch === '\r' && next === '\n') {
+          row.push(field.trim());
+          if (row.some(cell => cell !== '')) matrix.push(row);
+          row = [];
+          field = '';
+          i++;
+        } else if (ch === '\n' || ch === '\r') {
+          row.push(field.trim());
+          if (row.some(cell => cell !== '')) matrix.push(row);
+          row = [];
+          field = '';
+        } else {
+          field += ch;
+        }
+      }
+    }
+    if (field !== '' || row.length > 0) {
+      row.push(field.trim());
+      if (row.some(cell => cell !== '')) matrix.push(row);
+    }
+
+    if (matrix.length < 2) return [];
+
+    const headers = matrix[0].map(h => h.toLowerCase().replace(/[^a-z0-9_]/g, ''));
+    const colIdx = (aliases, fallbackIdx) => {
+      for (const a of aliases) {
+        const idx = headers.indexOf(a);
+        if (idx !== -1) return idx;
+      }
+      return fallbackIdx;
+    };
+
+    const idxMapel = colIdx(['mapel', 'matapelajaran'], 0);
+    const idxTipe = colIdx(['tipe', 'jenis'], 1);
+    const idxPertanyaan = colIdx(['pertanyaan', 'soal'], 2);
+    const idxA = colIdx(['opsia', 'opsi_a', 'a'], 3);
+    const idxB = colIdx(['opsib', 'opsi_b', 'b'], 4);
+    const idxC = colIdx(['opsic', 'opsi_c', 'c'], 5);
+    const idxD = colIdx(['opsid', 'opsi_d', 'd'], 6);
+    const idxKunci = colIdx(['kunci', 'jawaban'], 7);
+    const idxBobot = colIdx(['bobot', 'skor'], 8);
+    const idxKelas = colIdx(['kelas', 'tingkat'], 9);
+
+    const validTipe = ['PG', 'PG_Komplek', 'BS', 'Uraian Singkat'];
+    const result = [];
+
+    for (let r = 1; r < matrix.length; r++) {
+      const cols = matrix[r];
+      const pertanyaan = (cols[idxPertanyaan] || '').trim();
+      if (!pertanyaan) continue;
+
+      const rawTipe = (cols[idxTipe] || 'PG').trim();
+      const matchedTipe = validTipe.find(t => t.toLowerCase() === rawTipe.toLowerCase()) || 'PG';
+
+      const rawKunci = (cols[idxKunci] || '').trim();
+      const kunci = matchedTipe === 'Uraian Singkat' ? rawKunci : rawKunci.toUpperCase();
+
+      const rawKelas = String(cols[idxKelas] || '').replace(/\.0$/, '').trim().toUpperCase();
+      const rawBobot = parseFloat(String(cols[idxBobot] || '1').replace(',', '.'));
+
+      result.push({
+        id: 'soal_' + Date.now() + '_' + r,
+        mapel: (cols[idxMapel] || '').trim(),
+        kelas: rawKelas || 'SEMUA',
+        tipe: matchedTipe,
+        pertanyaan,
+        opsiA: (cols[idxA] || '').trim(),
+        opsiB: (cols[idxB] || '').trim(),
+        opsiC: (cols[idxC] || '').trim(),
+        opsiD: (cols[idxD] || '').trim(),
+        kunci,
+        bobot: Number.isFinite(rawBobot) && rawBobot > 0 ? rawBobot : 1
+      });
+    }
+
+    return result;
+  }
+
+  /**
+   * =========================================================================
+   * 2. EKSTRAKSI TEKS UNTUK PDF / DOCX / TXT / HTML (UNTUK MODE AI)
+   * =========================================================================
+   */
+  async function extractTextNonCSV(file) {
+    const ext = file.name.split('.').pop().toLowerCase();
+
+    if (ext === 'txt' || ext === 'md' || ext === 'html') {
+      return await file.text();
+    }
+
+    if (ext === 'pdf' && window.pdfjsLib) {
+      const buffer = await file.arrayBuffer();
+      const pdf = await pdfjsLib.getDocument({ data: buffer }).promise;
+      let fullText = '';
+      for (let i = 1; i <= pdf.numPages; i++) {
+        const page = await pdf.getPage(i);
+        const content = await page.getTextContent();
+        fullText += content.items.map(item => item.str).join(' ') + '\n';
+      }
+      return fullText;
+    }
+
+    if (ext === 'docx' && window.mammoth) {
+      const buffer = await file.arrayBuffer();
+      const res = await mammoth.extractRawText({ arrayBuffer: buffer });
+      return res.value;
+    }
+
+    throw new Error('Format file tidak didukung.');
+  }
+
+  /**
+   * =========================================================================
+   * 3. PEMULIH JSON TERPOTONG (JIKA AI MELEBIHI BATAS TOKEN)
+   * =========================================================================
+   */
+  function safeParseAIQuestions(rawResponse) {
+    let cleaned = String(rawResponse || '').replace(/```json/gi, '').replace(/```/g, '').trim();
+    try {
+      const parsed = JSON.parse(cleaned);
+      return Array.isArray(parsed) ? parsed : (parsed.soal || parsed.questions || []);
+    } catch (e) {
+      const startIdx = cleaned.indexOf('[');
+      const lastObj = cleaned.lastIndexOf('}');
+      if (startIdx !== -1 && lastObj > startIdx) {
+        try {
+          return JSON.parse(cleaned.substring(startIdx, lastObj + 1) + ']');
+        } catch (err2) {
+          return [];
+        }
+      }
+      return [];
+    }
+  }
+
+  /**
+   * =========================================================================
+   * 4. HANDLER UTAMA TOMBOL "BACA DOKUMEN & BUAT SOAL"
+   * =========================================================================
+   */
+  async function handleBacaDokumenDanBuatSoal() {
+    if (!selectedUploadFile) {
+      Swal.fire('Pilih File', 'Silakan seret atau pilih dokumen soal terlebih dahulu.', 'warning');
+      return;
+    }
+
+    const kelas = document.getElementById('genKelas').value;
+    const mapel = document.getElementById('genMapel').value;
+    const jumlah = parseInt(document.getElementById('genJumlah').value || '40', 10);
+    const ext = selectedUploadFile.name.split('.').pop().toLowerCase();
+
+    Swal.fire({
+      title: 'Memproses Dokumen...',
+      text: ext === 'csv' ? 'Membaca langsung struktur CSV ke pratinjau...' : 'Mengekstrak dokumen dengan AI...',
+      allowOutsideClick: false,
+      didOpen: () => Swal.showLoading()
+    });
+
+    try {
+      let hasilSoal = [];
+
+      if (ext === 'csv') {
+        // JALUR CEPAT DIRECT CSV PARSER (TANPA AI)
+        const rawCsv = await selectedUploadFile.text();
+        let parsed = parseStructuredCSV(rawCsv);
+
+        // Filter otomatis sesuai pilihan Mapel & Kelas di portal jika cocok
+        const byMapel = parsed.filter(s => !s.mapel || s.mapel.toLowerCase() === mapel.toLowerCase());
+        if (byMapel.length > 0) parsed = byMapel;
+
+        if (kelas !== 'SEMUA') {
+          const byKelas = parsed.filter(s => !s.kelas || s.kelas === 'SEMUA' || s.kelas === kelas);
+          if (byKelas.length > 0) parsed = byKelas;
+        }
+
+        // Lengkapi metadata mapel/kelas jika di baris CSV kosong
+        hasilSoal = parsed.slice(0, jumlah).map(s => ({
+          ...s,
+          mapel: s.mapel || mapel,
+          kelas: (s.kelas && s.kelas !== 'SEMUA') ? s.kelas : (kelas === 'SEMUA' ? '9' : kelas)
+        }));
+
+      } else {
+        // JALUR AI UNTUK PDF / DOCX / TXT
+        const geminiKey = localStorage.getItem('cfg_gemini_key') || '';
+        if (!geminiKey) {
+          throw new Error('Untuk file non-CSV (PDF/DOCX), silakan isi Google Gemini API Key di menu Pengaturan API & DB terlebih dahulu.');
+        }
+
+        const docText = await extractTextNonCSV(selectedUploadFile);
+        const jenis = document.getElementById('genJenis').value;
+        const kesulitan = document.getElementById('genKesulitan').value;
+        const instruksi = document.getElementById('genInstruksi').value;
+
+        const prompt = `Ekstrak atau buat ${jumlah} soal untuk Kelas ${kelas} Mata Pelajaran ${mapel}.
+Jenis soal: ${jenis}. Kesulitan: ${kesulitan}.
+Instruksi: ${instruksi}
+Kembalikan HANYA JSON array valid tanpa teks pembuka/penutup dengan struktur:
+[{"mapel":"${mapel}","kelas":"${kelas}","tipe":"PG","pertanyaan":"...","opsiA":"...","opsiB":"...","opsiC":"...","opsiD":"...","kunci":"A","bobot":1}]
+
+Isi Dokumen:
+${docText.slice(0, 28000)}`;
+
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiKey)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: { temperature: 0.2, maxOutputTokens: 8192 }
+          })
+        });
+
+        const data = await res.json();
+        const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        hasilSoal = safeParseAIQuestions(rawText).map((s, idx) => ({
+          id: 'ai_' + Date.now() + '_' + idx,
+          mapel: s.mapel || mapel,
+          kelas: s.kelas || kelas,
+          tipe: s.tipe || 'PG',
+          pertanyaan: s.pertanyaan || '',
+          opsiA: s.opsiA || '',
+          opsiB: s.opsiB || '',
+          opsiC: s.opsiC || '',
+          opsiD: s.opsiD || '',
+          kunci: String(s.kunci || 'A').toUpperCase(),
+          bobot: Number(s.bobot) || 1
+        }));
+      }
+
+      if (!hasilSoal || hasilSoal.length === 0) {
+        Swal.fire('Soal Terbaca 0', 'Tidak ditemukan butir soal yang sesuai filter Kelas/Mapel atau format dokumen tidak dikenali.', 'warning');
+        return;
+      }
+
+      generatedPreviewQuestions = hasilSoal;
+      renderPreviewUI(hasilSoal, selectedUploadFile.name, kelas, mapel);
+      Swal.close();
+
+    } catch (err) {
+      console.error(err);
+      Swal.fire('Gagal Memproses', err.message || 'Terjadi kesalahan saat membaca file.', 'error');
+    }
+  }
+
+  /**
+   * =========================================================================
+   * 5. RENDER PANEL PRATINJAU SOAL
+   * =========================================================================
+   */
+  function renderPreviewUI(list, fileName, kelas, mapel) {
+    const panel = document.getElementById('previewPanel');
+    const meta = document.getElementById('previewMetaInfo');
+    const badge = document.getElementById('previewBadgeCount');
+    const container = document.getElementById('previewQuestionsList');
+
+    panel.classList.remove('d-none');
+    meta.textContent = `Dokumen: ${fileName} · Kelas ${kelas} · ${mapel}`;
+    badge.textContent = `${list.length} soal`;
+
+    container.innerHTML = list.map((q, i) => `
+      <div class="preview-question border rounded-3 p-3 mb-3 bg-white shadow-sm">
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-2 gap-2">
+          <span class="badge bg-primary">Soal #${i + 1} · ${q.tipe}</span>
+          <div class="d-flex align-items-center gap-2">
+            <span class="badge bg-light text-dark border">Kelas ${q.kelas} · ${q.mapel} · Bobot: ${q.bobot}</span>
+            <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" onclick="hapusItemPratinjau(${i})" title="Hapus soal ini">
+              <i class="fa-solid fa-trash"></i>
+            </button>
+          </div>
+        </div>
+        <div class="mb-2 fw-medium">${q.pertanyaan}</div>
+        ${q.tipe !== 'Uraian Singkat' ? `
+          <div class="ps-2 small">
+            ${q.opsiA ? `<div class="mb-1"><strong>A.</strong> ${q.opsiA}</div>` : ''}
+            ${q.opsiB ? `<div class="mb-1"><strong>B.</strong> ${q.opsiB}</div>` : ''}
+            ${q.opsiC ? `<div class="mb-1"><strong>C.</strong> ${q.opsiC}</div>` : ''}
+            ${q.opsiD ? `<div class="mb-1"><strong>D.</strong> ${q.opsiD}</div>` : ''}
+          </div>
+        ` : ''}
+        <div class="mt-2 pt-2 border-top d-flex justify-content-between align-items-center small">
+          <span class="text-success fw-bold"><i class="fa-solid fa-key me-1"></i>Kunci: ${q.kunci}</span>
+        </div>
+      </div>
+    `).join('');
+
+    if (window.renderMathInElement) {
+      renderMathInElement(container, {
+        delimiters: [
+          { left: '$$', right: '$$', display: true },
+          { left: '$', right: '$', display: false }
+        ]
+      });
+    }
+
+    panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function hapusItemPratinjau(index) {
+    generatedPreviewQuestions.splice(index, 1);
+    if (generatedPreviewQuestions.length === 0) {
+      batalPratinjauSoal();
+    } else {
+      renderPreviewUI(
+        generatedPreviewQuestions,
+        selectedUploadFile?.name || 'Dokumen',
+        document.getElementById('genKelas').value,
+        document.getElementById('genMapel').value
+      );
+    }
+  }
+
+  function batalPratinjauSoal() {
+    generatedPreviewQuestions = [];
+    document.getElementById('previewPanel').classList.add('d-none');
+    document.getElementById('previewQuestionsList').innerHTML = '';
+  }
+
+  /**
+   * =========================================================================
+   * 6. SIMPAN KE BANK SOAL (LOKAL + SUPABASE / GOOGLE APPS SCRIPT)
+   * =========================================================================
+   */
+  async function simpanHasilKeBankSoal() {
+    if (generatedPreviewQuestions.length === 0) return;
+
+    bankSoalList = [...bankSoalList, ...generatedPreviewQuestions];
+    localStorage.setItem('cbt_bank_soal_alfalah', JSON.stringify(bankSoalList));
+    updateBankSoalBadge();
+    renderBankSoalTable();
+
+    // Sinkronisasi ke Supabase jika dikonfigurasi
+    if (supabaseClient) {
+      try {
+        const payload = generatedPreviewQuestions.map(q => ({
+          mapel: q.mapel,
+          kelas: q.kelas,
+          tipe: q.tipe,
+          pertanyaan: q.pertanyaan,
+          opsi_a: q.opsiA,
+          opsi_b: q.opsiB,
+          opsi_c: q.opsiC,
+          opsi_d: q.opsiD,
+          kunci: q.kunci,
+          bobot: q.bobot
+        }));
+        const { error } = await supabaseClient.from('bank_soal').insert(payload);
+        if (error) console.warn('Supabase insert info:', error.message);
+      } catch (e) {
+        console.warn('Supabase sync skipped:', e);
+      }
+    }
+
+    const jumlahTersimpan = generatedPreviewQuestions.length;
+    batalPratinjauSoal();
+
+    Swal.fire({
+      icon: 'success',
+      title: 'Tersimpan!',
+      text: `${jumlahTersimpan} soal berhasil ditambahkan ke Bank Soal.`,
+      timer: 2000,
+      showConfirmButton: false
+    });
+  }
+
+  function updateBankSoalBadge() {
+    document.getElementById('totalBankBadge').textContent = bankSoalList.length;
+  }
+
+  function renderBankSoalTable() {
+    const tbody = document.getElementById('bankSoalTableBody');
+    const fKelas = document.getElementById('filterBankKelas').value;
+    const fMapel = document.getElementById('filterBankMapel').value;
+
+    const filtered = bankSoalList.filter(s => {
+      if (fKelas && String(s.kelas) !== fKelas) return false;
+      if (fMapel && s.mapel !== fMapel) return false;
+      return true;
+    });
+
+    if (filtered.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="8" class="text-center text-muted py-4">Tidak ada soal pada filter ini.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = filtered.map((q, idx) => `
+      <tr>
+        <td>${idx + 1}</td>
+        <td><span class="badge bg-secondary">Kelas ${q.kelas}</span></td>
+        <td class="fw-semibold">${q.mapel}</td>
+        <td><span class="badge bg-info text-dark">${q.tipe}</span></td>
+        <td><div style="max-height: 75px; overflow: hidden;">${q.pertanyaan}</div></td>
+        <td class="fw-bold text-success">${q.kunci}</td>
+        <td>${q.bobot}</td>
+        <td>
+          <button class="btn btn-sm btn-outline-danger" onclick="hapusSatuBankSoal('${q.id}')">
+            <i class="fa-solid fa-trash"></i>
+          </button>
+        </td>
+      </tr>
+    `).join('');
+  }
+
+  function hapusSatuBankSoal(id) {
+    bankSoalList = bankSoalList.filter(s => s.id !== id);
+    localStorage.setItem('cbt_bank_soal_alfalah', JSON.stringify(bankSoalList));
+    updateBankSoalBadge();
+    renderBankSoalTable();
+  }
+
+  function hapusSemuaBankSoal() {
+    Swal.fire({
+      title: 'Kosongkan Bank Soal?',
+      text: 'Semua soal tersimpan di browser akan dihapus.',
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonText: 'Ya, Hapus'
+    }).then(res => {
+      if (res.isConfirmed) {
+        bankSoalList = [];
+        localStorage.removeItem('cbt_bank_soal_alfalah');
+        updateBankSoalBadge();
+        renderBankSoalTable();
+      }
+    });
+  }
+
+  /**
+   * =========================================================================
+   * 7. TEMPLATE CSV DOWNLOADER
+   * =========================================================================
+   */
+  function downloadTemplateCSV() {
+    const csvHeader = 'mapel,tipe,pertanyaan,opsiA,opsiB,opsiC,opsiD,kunci,bobot,kelas\n';
+    const csvSample =
+      'Matematika,PG,"Hasil dari $2^3 + 3^2$ adalah ...",15,17,18,19,B,1,9\n' +
+      'Informatika,BS,"RAM merupakan memori penyimpanan permanen pada komputer.",Benar,Salah,,,B,1,9\n';
+    const blob = new Blob(['\uFEFF' + csvHeader + csvSample], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'Template_Bank_Soal_SMP_AL_FALAH.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  /**
+   * =========================================================================
+   * 8. MANAJEMEN UJIAN & PENGATURAN KONEKSI
+   * =========================================================================
+   */
+  function generateRandomToken() {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    let token = '';
+    for (let i = 0; i < 6; i++) token += chars[Math.floor(Math.random() * chars.length)];
+    document.getElementById('ujianToken').value = token;
+  }
+
+  function buatJadwalUjian() {
+    const nama = document.getElementById('ujianNama').value.trim() || 'Ujian CBT';
+    const kelas = document.getElementById('ujianKelas').value;
+    const mapel = document.getElementById('ujianMapel').value.trim();
+    const token = document.getElementById('ujianToken').value.trim().toUpperCase();
+
+    jadwalUjianList.push({ id: Date.now(), nama, kelas, mapel, token, aktif: true });
+    localStorage.setItem('cbt_jadwal_ujian_alfalah', JSON.stringify(jadwalUjianList));
+    renderJadwalUjian();
+    Swal.fire('Berhasil', `Ujian ${mapel} (Kelas ${kelas}) aktif dengan token ${token}`, 'success');
+  }
+
+  function renderJadwalUjian() {
+    const wrap = document.getElementById('daftarUjianContainer');
+    if (jadwalUjianList.length === 0) {
+      wrap.innerHTML = '<div class="col-12 text-muted small">Belum ada jadwal ujian aktif.</div>';
+      return;
+    }
+    wrap.innerHTML = jadwalUjianList.map((u, idx) => `
+      <div class="col-md-4">
+        <div class="card border-0 shadow-sm">
+          <div class="card-body">
+            <div class="d-flex justify-content-between">
+              <span class="badge bg-success">Kelas ${u.kelas}</span>
+              <span class="badge bg-dark">Token: ${u.token}</span>
+            </div>
+            <h6 class="fw-bold mt-2 mb-1">${u.mapel}</h6>
+            <div class="small text-muted mb-3">${u.nama}</div>
+            <button class="btn btn-sm btn-outline-danger w-100" onclick="hapusUjian(${idx})">Hapus Jadwal</button>
+          </div>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function hapusUjian(idx) {
+    jadwalUjianList.splice(idx, 1);
+    localStorage.setItem('cbt_jadwal_ujian_alfalah', JSON.stringify(jadwalUjianList));
+    renderJadwalUjian();
+  }
+
+  function simpanPengaturanSistem() {
+    const sbUrl = document.getElementById('cfgSupabaseUrl').value.trim();
+    const sbKey = document.getElementById('cfgSupabaseKey').value.trim();
+    const gasUrl = document.getElementById('cfgGasUrl').value.trim();
+    const geminiKey = document.getElementById('cfgGeminiKey').value.trim();
+
+    localStorage.setItem('cfg_supabase_url', sbUrl);
+    localStorage.setItem('cfg_supabase_key', sbKey);
+    localStorage.setItem('cfg_gas_url', gasUrl);
+    localStorage.setItem('cfg_gemini_key', geminiKey);
+
+    initSupabaseConnection();
+    Swal.fire('Tersimpan', 'Konfigurasi database dan API berhasil disimpan.', 'success');
+  }
+
+  function loadSavedConfig() {
+    document.getElementById('cfgSupabaseUrl').value = localStorage.getItem('cfg_supabase_url') || '';
+    document.getElementById('cfgSupabaseKey').value = localStorage.getItem('cfg_supabase_key') || '';
+    document.getElementById('cfgGasUrl').value = localStorage.getItem('cfg_gas_url') || '';
+    document.getElementById('cfgGeminiKey').value = localStorage.getItem('cfg_gemini_key') || '';
+    initSupabaseConnection();
+  }
+
+  function initSupabaseConnection() {
+    const sbUrl = localStorage.getItem('cfg_supabase_url');
+    const sbKey = localStorage.getItem('cfg_supabase_key');
+    const statusEl = document.getElementById('dbStatusText');
+
+    if (sbUrl && sbKey && window.supabase) {
+      supabaseClient = window.supabase.createClient(sbUrl, sbKey);
+      statusEl.innerHTML = '<i class="fa-solid fa-circle text-success me-1"></i>Terhubung ke Supabase';
+    } else {
+      statusEl.innerHTML = '<i class="fa-solid fa-circle text-warning me-1"></i>Mode Lokal / Browser';
+    }
+  }
+
+  async function muatDataMonitoring() {
+    if (!supabaseClient) {
+      Swal.fire('Info', 'Masukkan Supabase URL & Anon Key di menu Pengaturan API & DB untuk menarik rekap nilai.', 'info');
+      return;
+    }
+    const { data, error } = await supabaseClient.from('rekap_nilai').select('*').order('created_at', { ascending: false }).limit(50);
+    if (error) {
+      Swal.fire('Gagal', error.message, 'error');
+      return;
+    }
+    const tbody = document.getElementById('monitoringTableBody');
+    if (!data || data.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted">Belum ada data ujian masuk.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = data.map(r => `
+      <tr>
+        <td>${new Date(r.created_at).toLocaleString('id-ID')}</td>
+        <td class="fw-semibold">${r.nama_siswa || '-'}</td>
+        <td>${r.kelas || '-'}</td>
+        <td>${r.mapel || '-'}</td>
+        <td class="fw-bold text-primary">${r.nilai ?? 0}</td>
+        <td><span class="badge bg-${(r.pelanggaran || 0) > 0 ? 'danger' : 'success'}">${r.pelanggaran || 0}x</span></td>
+      </tr>
+    `).join('');
+  }
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
