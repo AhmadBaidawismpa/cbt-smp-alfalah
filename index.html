@@ -29,9 +29,9 @@
   </script>
   <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
 
-  <!-- Supabase JS v2 & Konfigurasi -->
+  <!-- Supabase JS v2 & Konfigurasi Seragam (config.js) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="supabase-config.js"></script>
+  <script src="config.js"></script>
 
   <style>
     html, body {
@@ -48,7 +48,7 @@
       -webkit-user-select: text;
     }
 
-    /* Tipografi Khusus Teks Arab & RTL (Sinkron dengan Editor Quill Admin) */
+    /* Tipografi Khusus Teks Arab & RTL (Sinkron dengan Admin) */
     .arabic-text,
     .ql-direction-rtl,
     [dir="rtl"],
@@ -187,13 +187,14 @@
       line-height: 1.65;
       color: #1e293b;
     }
-    #teks-pertanyaan img {
+    #teks-pertanyaan img,
+    .opsi-teks img {
       max-width: 100% !important;
       max-height: 220px !important;
       width: auto !important;
       height: auto !important;
       display: block;
-      margin: 8px auto;
+      margin: 8px 0;
       border-radius: 8px;
       border: 1px solid #e2e8f0;
     }
@@ -284,7 +285,7 @@
     }
     #scratchpad-mini-bar {
       display: none;
-      background: rgba(33, 37, 41, 0.9);
+      background: rgba(33, 37, 41, 0.92);
       padding: 5px 8px;
       border-radius: 20px;
       gap: 6px;
@@ -393,7 +394,7 @@
     <!-- Header Portal -->
     <header class="anbk-header">
       <div class="d-flex align-items-center gap-2">
-        <img src="https://drive.google.com/uc?export=view&id=1Gd7DfEXhBhu0m2TOKgHr8xt-qAOCxYkA" alt="Logo" class="header-logo" onerror="handleImageError(this)">
+        <img src="https://lh3.googleusercontent.com/d/1Gd7DfEXhBhu0m2TOKgHr8xt-qAOCxYkA" alt="Logo" class="header-logo" onerror="handleImageError(this)">
         <div>
           <h5 class="mb-0 fw-bold dynamic-school-title" style="font-size: 1rem;">SMP AL FALAH - Karangharjo Silo Jember</h5>
           <small class="opacity-75 d-block" style="font-size: 0.72rem;" id="header-subtitle">Sistem Asesmen Berbasis Komputer (CBT)</small>
@@ -408,7 +409,7 @@
       <!-- 1. HALAMAN PETUNJUK AWAL -->
       <section id="petunjuk-section" class="w-100">
         <div class="card card-custom welcome-card text-center">
-          <img src="https://drive.google.com/uc?export=view&id=1Gd7DfEXhBhu0m2TOKgHr8xt-qAOCxYkA" alt="Logo Sekolah" class="school-logo" onerror="handleImageError(this)">
+          <img src="https://lh3.googleusercontent.com/d/1Gd7DfEXhBhu0m2TOKgHr8xt-qAOCxYkA" alt="Logo Sekolah" class="school-logo" onerror="handleImageError(this)">
           <h4 class="fw-bold text-success mb-1 dynamic-school-name">SMP AL FALAH</h4>
           <p class="text-muted small mb-3 dynamic-exam-title">ASESMEN SUMATIF BERBASIS KOMPUTER</p>
 
@@ -432,7 +433,7 @@
       <section id="login-section" class="w-100 d-none">
         <div class="card card-custom p-4 mx-auto" style="max-width: 460px;">
           <div class="text-center mb-3">
-            <img src="https://drive.google.com/uc?export=view&id=1Gd7DfEXhBhu0m2TOKgHr8xt-qAOCxYkA" alt="Logo" class="school-logo" style="width:60px;height:60px;" onerror="handleImageError(this)">
+            <img src="https://lh3.googleusercontent.com/d/1Gd7DfEXhBhu0m2TOKgHr8xt-qAOCxYkA" alt="Logo" class="school-logo" style="width:60px;height:60px;" onerror="handleImageError(this)">
             <h5 class="fw-bold text-success mb-0">Login Peserta Ujian</h5>
             <small class="text-muted">Lengkapi identitas dan pilih jadwal ujian aktif</small>
           </div>
@@ -612,15 +613,9 @@
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <script>
     // =========================================================================
-    // INISIALISASI SUPABASE CLIENT (SINKRON DENGAN ADMIN.HTML)
+    // INISIALISASI SUPABASE CLIENT (SINKRON DENGAN ADMIN.HTML VIA config.js)
     // =========================================================================
-    const FALLBACK_SUPABASE_URL = 'https://YOUR_PROJECT_ID.supabase.co';
-    const FALLBACK_SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY';
-    const db = window.supabaseClient || (
-      window.supabase && FALLBACK_SUPABASE_URL.startsWith('https://') && !FALLBACK_SUPABASE_URL.includes('YOUR_PROJECT_ID')
-        ? window.supabase.createClient(FALLBACK_SUPABASE_URL, FALLBACK_SUPABASE_ANON_KEY)
-        : null
-    );
+    const db = window.supabaseClient;
 
     // State Aplikasi
     let bankSoal = [];
@@ -644,6 +639,10 @@
       img.src = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="%23198754"><path d="M12 3L1 9l4 2.18v6L12 21l7-3.82v-6l2-1.09V17h2V9L12 3zm6.82 6L12 12.72 5.18 9 12 5.28 18.82 9zM17 15.99l-5 2.73-5-2.73v-3.72L12 15l5-2.73v3.72z"/></svg>';
     }
 
+    function escapeHtml(v) {
+      return String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
     function showLoading(text = 'Memuat...') {
       document.getElementById('loading-text').textContent = text;
       document.getElementById('loading-overlay').style.display = 'flex';
@@ -663,21 +662,27 @@
       return ARABIC_REGEX.test(plain);
     }
 
+    function sanitizeRenderedHtml(rawHtml) {
+      const doc = new DOMParser().parseFromString(String(rawHtml ?? ''), 'text/html');
+      ['SCRIPT', 'IFRAME', 'OBJECT', 'EMBED', 'FORM'].forEach(tag => doc.querySelectorAll(tag).forEach(el => el.remove()));
+      return doc.body.innerHTML;
+    }
+
     function renderMathAndArabic(rawHtml) {
       if (rawHtml === null || rawHtml === undefined) return '';
       let html = String(rawHtml).trim();
       if (!html) return '';
 
-      // Jika teks polos tanpa tag HTML, ubah baris baru menjadi <br>
       if (!/<[a-z][\s\S]*>/i.test(html)) {
         html = html
           .replace(/&/g, '&amp;')
           .replace(/</g, '&lt;')
           .replace(/>/g, '&gt;')
           .replace(/\n/g, '<br>');
+      } else {
+        html = sanitizeRenderedHtml(html);
       }
 
-      // Render KaTeX untuk $$...$$ dan $...$ (seragam dengan admin.html)
       if (window.katex) {
         html = html.replace(/(\$\$[\s\S]+?\$\$|\$(?!\$)(?:\\.|[^$\n])+?\$(?!\$))/g, (match) => {
           const isDisplay = match.startsWith('$$');
@@ -693,7 +698,6 @@
         });
       }
 
-      // Bungkus konten yang mengandung huruf Arab dengan arah RTL & Font Arab
       if (containsArabic(html) && !/dir\s*=\s*["']rtl["']|ql-direction-rtl|arabic-text/i.test(html)) {
         html = `<div class="arabic-text" dir="rtl" lang="ar">${html}</div>`;
       }
@@ -717,7 +721,7 @@
       initScratchpad();
 
       if (!db) {
-        console.warn('Supabase client belum terkonfigurasi. Pastikan supabase-config.js dimuat.');
+        console.warn('Supabase client belum terkonfigurasi. Pastikan config.js dimuat.');
         return;
       }
 
@@ -754,7 +758,7 @@
         if (resKelas.data && resKelas.data.length) {
           const selKelas = document.getElementById('kelas');
           selKelas.innerHTML = '<option value="">-- Pilih Kelas --</option>' +
-            resKelas.data.map(k => `<option value="${k.nama}">${k.nama}</option>`).join('');
+            resKelas.data.map(k => `<option value="${escapeHtml(k.nama)}">${escapeHtml(k.nama)}</option>`).join('');
         }
       } catch (e) {
         console.warn('Gagal memuat pengaturan awal:', e.message);
@@ -784,7 +788,7 @@
         return;
       }
       if (!db) {
-        alert('Koneksi database Supabase belum dikonfigurasi.');
+        alert('Koneksi database Supabase belum dikonfigurasi pada config.js.');
         return;
       }
 
@@ -818,7 +822,7 @@
         }
 
         selectUjian.innerHTML = '<option value="">-- Pilih Mata Pelajaran Ujian --</option>' +
-          daftarUjianAktif.map((u, idx) => `<option value="${idx}">${u.mapel} (${u.namaUjian} - ${u.durasi} mnt)</option>`).join('');
+          daftarUjianAktif.map((u, idx) => `<option value="${idx}">${escapeHtml(u.mapel)} (${escapeHtml(u.namaUjian)} - ${u.durasi} mnt)</option>`).join('');
       } catch (err) {
         selectUjian.innerHTML = '<option value="">-- Gagal memuat jadwal --</option>';
         alert('Gagal memuat jadwal ujian: ' + err.message);
@@ -871,7 +875,7 @@
           return;
         }
 
-        // 2. Ambil soal dari bank_soal (sinkron kolom opsi_a..opsi_d dengan admin.html)
+        // 2. Ambil soal dari bank_soal
         const { data: rawSoal, error: errSoal } = await db
           .from('bank_soal')
           .select('*')
@@ -900,7 +904,7 @@
           return;
         }
 
-        // 3. Catat status MENGERJAKAN ke monitoring_siswa (session_key selaras dengan admin.html)
+        // 3. Catat status MENGERJAKAN ke monitoring_siswa
         const sessionKey = `${namaInput}|${kelasInput}|${ujianPilihan.mapel.trim()}`.toLowerCase();
         await db.from('monitoring_siswa').upsert({
           session_key: sessionKey,
@@ -934,7 +938,7 @@
         modeHasilAktif = false;
 
         document.getElementById('user-info-header').innerHTML =
-          `<div>${namaInput} (${kelasInput})</div><small class="opacity-75">${ujianPilihan.mapel}</small>`;
+          `<div>${escapeHtml(namaInput)} (${escapeHtml(kelasInput)})</div><small class="opacity-75">${escapeHtml(ujianPilihan.mapel)}</small>`;
         document.getElementById('login-section').classList.add('d-none');
         document.getElementById('ujian-section').classList.remove('d-none');
         document.getElementById('portal-footer').style.display = 'none';
@@ -952,7 +956,7 @@
     }
 
     // =========================================================================
-    // RENDER SOAL & PILIHAN JAWABAN (MENDUKUNG ARAB, MATEMATIKA, & MULTI-TIPE)
+    // RENDER SOAL & PILIHAN JAWABAN (SINKRON DENGAN TIPE SOAL ADMIN.HTML)
     // =========================================================================
     function shuffleArray(arr) {
       const copy = [...arr];
@@ -963,19 +967,26 @@
       return copy;
     }
 
+    function normalizeTipeSoal(rawTipe) {
+      const t = String(rawTipe || 'PG').trim().toUpperCase();
+      if (t === 'PG_KOMPLEK' || t === 'PGK') return 'PGK';
+      if (t === 'BS' || t === 'BENAR/SALAH') return 'BS';
+      if (t === 'URAIAN SINGKAT' || t === 'ISIAN' || t === 'URAIAN') return 'ISIAN';
+      return 'PG';
+    }
+
     function tampilkanSoal(index) {
       if (index < 0 || index >= bankSoal.length) return;
       currentIndex = index;
       const soal = bankSoal[index];
-      const tipe = String(soal.tipe || 'PG').trim().toUpperCase();
+      const tipe = normalizeTipeSoal(soal.tipe);
 
       document.getElementById('nomor-soal-badge').textContent = `Soal No. ${index + 1}`;
       const labelTipe = {
         PG: 'Pilihan Ganda',
         PGK: 'Pilihan Ganda Kompleks',
         BS: 'Benar / Salah',
-        ISIAN: 'Isian Singkat',
-        URAIAN: 'Uraian'
+        ISIAN: 'Uraian Singkat'
       }[tipe] || tipe;
       document.getElementById('tipe-soal-badge').textContent = labelTipe;
 
@@ -985,29 +996,79 @@
       const opsiContainer = document.getElementById('opsi-container');
       const saved = jawabanSiswa[index]?.jawaban || '';
 
-      if (tipe === 'ISIAN' || tipe === 'URAIAN') {
+      if (tipe === 'ISIAN') {
         opsiContainer.innerHTML = `
           <div class="mt-2">
-            <label class="form-label small fw-bold text-secondary">Ketik Jawaban Anda:</label>
-            <textarea class="form-control" rows="${tipe === 'URAIAN' ? 4 : 2}" dir="auto"
+            <label class="form-label small fw-bold text-secondary">Ketik Jawaban Singkat Anda:</label>
+            <input type="text" class="form-control form-control-lg" dir="auto"
               placeholder="Tulis jawaban di sini..."
-              oninput="simpanJawabanTeks(${index}, this.value)">${saved}</textarea>
+              value="${escapeHtml(saved)}"
+              oninput="simpanJawabanTeks(${index}, this.value)">
           </div>
         `;
       } else if (tipe === 'BS') {
-        const opsiBS = [
-          { kode: 'B', label: soal.opsiA || 'Benar' },
-          { kode: 'S', label: soal.opsiB || 'Salah' }
-        ];
-        opsiContainer.innerHTML = opsiBS.map(item => {
-          const isSelected = saved.toUpperCase() === item.kode;
-          return `
-            <div class="opsi-card ${isSelected ? 'selected' : ''}" onclick="pilihJawabanPG(${index}, '${item.kode}')">
-              <div class="opsi-badge">${item.kode}</div>
-              <div class="opsi-teks">${renderMathAndArabic(item.label)}</div>
+        const kunciRaw = String(soal.kunci || '').trim().toUpperCase();
+        // Mode BS Tabel Multi-Pernyataan dari Admin (kunci === 'BS_TABLE')
+        if (kunciRaw === 'BS_TABLE') {
+          const rows = [soal.opsiA, soal.opsiB, soal.opsiC, soal.opsiD]
+            .map((raw, rIdx) => {
+              const parts = String(raw || '').split('|');
+              return { idx: rIdx, teks: (parts[0] || '').trim() };
+            })
+            .filter(r => r.teks !== '');
+
+          const savedParts = saved ? saved.split(',') : [];
+          opsiContainer.innerHTML = `
+            <div class="table-responsive">
+              <table class="table table-bordered align-middle bg-white">
+                <thead class="table-success text-center">
+                  <tr>
+                    <th style="width:45px;">No</th>
+                    <th>Pernyataan</th>
+                    <th style="width:95px;">Benar</th>
+                    <th style="width:95px;">Salah</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${rows.map((r, i) => {
+                    const val = (savedParts[r.idx] || '').toUpperCase();
+                    return `
+                      <tr>
+                        <td class="text-center fw-bold">${i + 1}</td>
+                        <td>${renderMathAndArabic(r.teks)}</td>
+                        <td class="text-center">
+                          <input type="radio" class="form-check-input border-success" style="width:20px;height:20px;cursor:pointer;"
+                            name="bs_${index}_${r.idx}" ${val === 'B' ? 'checked' : ''}
+                            onchange="pilihJawabanBSTable(${index}, ${r.idx}, 'B', ${rows.length})">
+                        </td>
+                        <td class="text-center">
+                          <input type="radio" class="form-check-input border-danger" style="width:20px;height:20px;cursor:pointer;"
+                            name="bs_${index}_${r.idx}" ${val === 'S' ? 'checked' : ''}
+                            onchange="pilihJawabanBSTable(${index}, ${r.idx}, 'S', ${rows.length})">
+                        </td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
             </div>
           `;
-        }).join('');
+        } else {
+          // Mode BS Tunggal
+          const opsiBS = [
+            { kode: 'B', label: soal.opsiA || 'Benar' },
+            { kode: 'S', label: soal.opsiB || 'Salah' }
+          ];
+          opsiContainer.innerHTML = opsiBS.map(item => {
+            const isSelected = saved.toUpperCase() === item.kode;
+            return `
+              <div class="opsi-card ${isSelected ? 'selected' : ''}" onclick="pilihJawabanPG(${index}, '${item.kode}')">
+                <div class="opsi-badge">${item.kode}</div>
+                <div class="opsi-teks">${renderMathAndArabic(item.label)}</div>
+              </div>
+            `;
+          }).join('');
+        }
       } else if (tipe === 'PGK') {
         const selectedArr = saved ? saved.split(',').map(x => x.trim().toUpperCase()) : [];
         const daftarOpsi = [
@@ -1028,7 +1089,7 @@
             `;
           }).join('');
       } else {
-        // Default Pilihan Ganda (PG)
+        // Pilihan Ganda (PG)
         const daftarOpsi = [
           { kode: 'A', teks: soal.opsiA },
           { kode: 'B', teks: soal.opsiB },
@@ -1064,6 +1125,14 @@
       tampilkanSoal(index);
     }
 
+    function pilihJawabanBSTable(index, rowIdx, val, totalRows) {
+      const current = jawabanSiswa[index].jawaban ? jawabanSiswa[index].jawaban.split(',') : Array(totalRows).fill('');
+      while (current.length < totalRows) current.push('');
+      current[rowIdx] = val;
+      jawabanSiswa[index].jawaban = current.join(',');
+      renderNavigasiNomor();
+    }
+
     function toggleJawabanPGK(index, kode) {
       const current = jawabanSiswa[index].jawaban
         ? jawabanSiswa[index].jawaban.split(',').map(x => x.trim()).filter(Boolean)
@@ -1090,13 +1159,23 @@
       tampilkanSoal(currentIndex + step);
     }
 
+    function isSoalTerjawab(soal, rawJwb) {
+      const str = String(rawJwb || '').trim();
+      if (!str) return false;
+      if (normalizeTipeSoal(soal.tipe) === 'BS' && String(soal.kunci || '').toUpperCase() === 'BS_TABLE') {
+        const parts = str.split(',');
+        return parts.some(p => p.trim() !== '');
+      }
+      return true;
+    }
+
     function renderNavigasiNomor() {
       const container = document.getElementById('navigasi-nomor-container');
       let terjawabCount = 0;
 
-      container.innerHTML = bankSoal.map((_, idx) => {
+      container.innerHTML = bankSoal.map((soal, idx) => {
         const jwb = jawabanSiswa[idx];
-        const sudahDijawab = jwb && String(jwb.jawaban || '').trim() !== '';
+        const sudahDijawab = jwb && isSoalTerjawab(soal, jwb.jawaban);
         if (sudahDijawab) terjawabCount++;
 
         let btnClass = 'btn-outline-secondary';
@@ -1111,7 +1190,7 @@
     }
 
     // =========================================================================
-    // TIMER & PENILAIAN SKOR (SINKRON DENGAN BOBOT BANK SOAL ADMIN)
+    // TIMER & PENILAIAN SKOR (SINKRON DENGAN BOBOT & TIPE BANK SOAL ADMIN)
     // =========================================================================
     function mulaiTimerUjian(totalDetik) {
       if (timerInterval) clearInterval(timerInterval);
@@ -1141,11 +1220,28 @@
 
     function hitungSkorSoal(soal, jawabanUser) {
       const bobot = parseFloat(soal.bobot) || 1;
-      const tipe = String(soal.tipe || 'PG').trim().toUpperCase();
+      const tipe = normalizeTipeSoal(soal.tipe);
       const kunci = String(soal.kunci || '').trim().toUpperCase();
       const jwb = String(jawabanUser || '').trim().toUpperCase();
 
       if (!jwb || !kunci) return { skor: 0, rasio: 0 };
+
+      if (tipe === 'BS' && kunci === 'BS_TABLE') {
+        const expected = [soal.opsiA, soal.opsiB, soal.opsiC, soal.opsiD]
+          .map(raw => {
+            const parts = String(raw || '').split('|');
+            return (parts[0] || '').trim() ? (parts[1] || '').trim().toUpperCase() : null;
+          })
+          .filter(x => x !== null);
+        if (!expected.length) return { skor: 0, rasio: 0 };
+        const userArr = jwb.split(',').map(x => x.trim().toUpperCase());
+        let benar = 0;
+        expected.forEach((k, idx) => {
+          if (userArr[idx] === k) benar++;
+        });
+        const rasio = benar / expected.length;
+        return { skor: rasio * bobot, rasio };
+      }
 
       if (tipe === 'PGK') {
         const kSet = new Set(kunci.split(',').map(x => x.trim()).filter(Boolean));
@@ -1165,8 +1261,8 @@
 
     function bukaModalKonfirmasiSelesai() {
       let dijawab = 0;
-      bankSoal.forEach((_, idx) => {
-        if (String(jawabanSiswa[idx]?.jawaban || '').trim() !== '') dijawab++;
+      bankSoal.forEach((soal, idx) => {
+        if (isSoalTerjawab(soal, jawabanSiswa[idx]?.jawaban)) dijawab++;
       });
       document.getElementById('konf-total').textContent = bankSoal.length;
       document.getElementById('konf-dijawab').textContent = dijawab;
@@ -1250,7 +1346,7 @@
         if (percobaan < 3) {
           setTimeout(() => kirimHasilKeSupabase(payload, percobaan + 1), 1500);
         } else {
-          statusBadge.innerHTML = `<span class="badge bg-danger"><i class="fas fa-exclamation-circle me-1"></i>Gagal sinkron: ${err.message}</span>`;
+          statusBadge.innerHTML = `<span class="badge bg-danger"><i class="fas fa-exclamation-circle me-1"></i>Gagal sinkron: ${escapeHtml(err.message)}</span>`;
         }
       }
     }
