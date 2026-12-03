@@ -8,10 +8,18 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 <link href="https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.snow.css" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Noto+Naskh+Arabic:wght@400;600;700&family=Scheherazade+New:wght@400;700&display=swap" rel="stylesheet">
 <style>
 :root{--green:#198754;--darkgreen:#146c43;--lightgreen:#e8f5e9}
 *{box-sizing:border-box}
 body{background:#f4f6f9;font-family:'Segoe UI',Tahoma,sans-serif;color:#263238;margin:0}
+
+.arabic-text,.ql-direction-rtl,[dir="rtl"],[lang="ar"]{
+  font-family:'Traditional Arabic','Scheherazade New','Amiri','Noto Naskh Arabic',serif!important;
+  direction:rtl!important;text-align:right!important;font-size:1.35rem!important;line-height:2.05!important;
+}
 
 .sidebar{
   position:fixed;inset:0 auto 0 0;width:265px;background:linear-gradient(180deg,#146c43 0%,#198754 100%);
@@ -976,7 +984,6 @@ document.addEventListener('DOMContentLoaded', async function () {
   }
   if ($('cetak-tanggal')) $('cetak-tanggal').valueAsDate = new Date();
 
-  // Cek apakah sesi Admin Supabase Auth masih aktif
   const { data: { session } } = await db.auth.getSession();
   if (session) {
     loginSection.classList.add('sembunyi');
@@ -993,7 +1000,7 @@ document.addEventListener('DOMContentLoaded', async function () {
     loginError.style.display = 'none';
 
     try {
-      const { data, error } = await db.auth.signInWithPassword({
+      const { error } = await db.auth.signInWithPassword({
         email: inputUser.value.trim(),
         password: inputPass.value
       });
@@ -1889,6 +1896,7 @@ async function simpanPengaturan(e) {
 }
 
 // -------- MODUL SOAL, AI, UJIAN, BANK SOAL, REKAP NILAI --------
+const ARABIC_REGEX = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/;
 function isSafeImageSrc(src) {
   const s = String(src || '').trim();
   if (!s) return false;
@@ -1912,8 +1920,18 @@ function formatMathSegmentsInText(text) {
 function renderRichAndMathContent(rawValue) {
   const str = String(rawValue ?? '');
   if (!str.trim()) return '';
-  if (!/<\/?[a-z][\s\S]*>/i.test(str)) return formatMathSegmentsInText(str);
-  return sanitizeRenderedHtml(str);
+  let html = !/<\/?[a-z][\s\S]*>/i.test(str) ? formatMathSegmentsInText(str) : sanitizeRenderedHtml(str);
+  if (window.katex && /<[a-z]/i.test(html) && html.includes('$')) {
+    html = html.replace(/(\$\$[\s\S]+?\$\$|\$(?!\$)(?:\\.|[^$\n])+?\$(?!\$))/g, m => {
+      const display = m.startsWith('$$');
+      const expr = display ? m.slice(2, -2) : m.slice(1, -1);
+      try { return window.katex.renderToString(expr.trim(), { displayMode: display, throwOnError: false }); } catch (_) { return m; }
+    });
+  }
+  if (ARABIC_REGEX.test(html.replace(/<[^>]*>/g, '')) && !/dir\s*=\s*["']rtl["']|arabic-text/i.test(html)) {
+    html = `<div class="arabic-text" dir="rtl" lang="ar">${html}</div>`;
+  }
+  return html;
 }
 
 function triggerOptionImagePicker(key) { $('file-img-opsi-' + key.toLowerCase())?.click(); }
