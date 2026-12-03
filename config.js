@@ -1,10 +1,11 @@
-// config.js - Konfigurasi Terpusat Supabase SMP AL FALAH
-window.SUPABASE_CONFIG = {
-  url: "https://iprykozhjepcwkauniqz.supabase.co",
-  anonKey: "sb_publishable_0FvtvFyOJicgskfWLmmBzQ_6ZtV18JF"
-};
+// =========================================================================
+// KONFIGURASI KONEKSI SUPABASE - CBT SMP AL FALAH KARANGHARJO SILO JEMBER
+// =========================================================================
+const SUPABASE_URL = 'https://iprykozhjepcwkauniqz.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_0FvtvFyOJicgskfWLmmBzQ_6ZtV18JF';
 
-window.supabaseClient = window.supabase.createClient(
-  window.SUPABASE_CONFIG.url,
-  window.SUPABASE_CONFIG.anonKey
-);
+if (typeof window !== 'undefined' && window.supabase) {
+  window.supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+} else {
+  console.error('Library @supabase/supabase-js belum dimuat sebelum config.js');
+}
